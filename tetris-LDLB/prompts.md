@@ -84,3 +84,25 @@ Provide:
 -   A list of key strengths of the implementation.
 -   A list of concrete, actionable recommendations for improvement.
 -   Optionally, suggest refactoring ideas or alternative design patterns that would make the code cleaner or more scalable.
+
+# Prompt # 3:
+
+Based on the result of this code review, implement the improvements suggested
+
+# Prompt # 4:
+
+I’ve detected the following issues in the game:
+
+1.  Pause/Restart button focus issue
+    -   When I click the Pause or Restart button, the focus remains on the HTML input element.
+    -   As a result, when I press the spacebar again to perform a hard drop, it also triggers the pause or restart action unintentionally.
+2.  Incomplete line clearing when multiple rows are completed
+    -   If I complete more than one line at a time, only one line is deleted while the others remain filled.
+    -   The remaining filled lines only disappear after I drop another piece anywhere on the board.
+3.  Four-line completion test (game.ts, line 44)
+    -   I tested the behavior by modifying line 44 in @src/game.ts.
+    -   When completing four full rows, only two disappear immediately, while two remain filled.
+    -   After dropping another piece, one of the remaining lines disappears, and then the last one disappears only after dropping yet another piece.
+4.  Eight-line stacking test
+    -   I also tested by stacking up to eight potential lines to complete.
+    -   When I completed the bottom four, all four disappeared correctly, but two full lines remained and two lines were missing one block each.

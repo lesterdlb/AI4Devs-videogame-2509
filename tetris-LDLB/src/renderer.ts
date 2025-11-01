@@ -1,10 +1,15 @@
 import { Game } from './game.js';
-import { BOARD_WIDTH, BOARD_HEIGHT, BLOCK_SIZE } from './types.js';
 import { Tetromino } from './tetromino.js';
+import { BOARD_CONFIG, RENDERER_CONFIG } from './constants.js';
 
+/**
+ * Handles all rendering operations for the game board and UI
+ */
 export class Renderer {
 	private ctx: CanvasRenderingContext2D;
 	private previewCtx: CanvasRenderingContext2D;
+	private gradientCache: Map<string, CanvasGradient>;
+	private previewGradientCache: Map<string, CanvasGradient>;
 
 	constructor(canvas: HTMLCanvasElement, previewCanvas: HTMLCanvasElement) {
 		const context = canvas.getContext('2d');
@@ -16,13 +21,40 @@ export class Renderer {
 
 		this.ctx = context;
 		this.previewCtx = previewContext;
+		this.gradientCache = new Map();
+		this.previewGradientCache = new Map();
 	}
 
-	private createGradient(color: string, x: number, y: number): CanvasGradient {
-		const gradient = this.ctx.createLinearGradient(x, y, x + BLOCK_SIZE, y + BLOCK_SIZE);
-		gradient.addColorStop(0, this.lightenColor(color, 40));
-		gradient.addColorStop(1, color);
-		return gradient;
+	private getGradient(color: string): CanvasGradient {
+		if (!this.gradientCache.has(color)) {
+			const gradient = this.ctx.createLinearGradient(
+				0,
+				0,
+				BOARD_CONFIG.BLOCK_SIZE,
+				BOARD_CONFIG.BLOCK_SIZE
+			);
+			gradient.addColorStop(
+				0,
+				this.lightenColor(color, RENDERER_CONFIG.COLOR_LIGHTEN_AMOUNT)
+			);
+			gradient.addColorStop(1, color);
+			this.gradientCache.set(color, gradient);
+		}
+		return this.gradientCache.get(color)!;
+	}
+
+	private getPreviewGradient(color: string): CanvasGradient {
+		if (!this.previewGradientCache.has(color)) {
+			const blockSize = RENDERER_CONFIG.PREVIEW_BLOCK_SIZE;
+			const gradient = this.previewCtx.createLinearGradient(0, 0, blockSize, blockSize);
+			gradient.addColorStop(
+				0,
+				this.lightenColor(color, RENDERER_CONFIG.COLOR_LIGHTEN_AMOUNT)
+			);
+			gradient.addColorStop(1, color);
+			this.previewGradientCache.set(color, gradient);
+		}
+		return this.previewGradientCache.get(color)!;
 	}
 
 	private lightenColor(color: string, percent: number): string {
@@ -34,15 +66,15 @@ export class Renderer {
 	}
 
 	private drawBlock(x: number, y: number, color: string): void {
-		const pixelX = x * BLOCK_SIZE;
-		const pixelY = y * BLOCK_SIZE;
+		const pixelX = x * BOARD_CONFIG.BLOCK_SIZE;
+		const pixelY = y * BOARD_CONFIG.BLOCK_SIZE;
 
-		this.ctx.fillStyle = this.createGradient(color, pixelX, pixelY);
-		this.ctx.fillRect(pixelX, pixelY, BLOCK_SIZE, BLOCK_SIZE);
+		this.ctx.fillStyle = this.getGradient(color);
+		this.ctx.fillRect(pixelX, pixelY, BOARD_CONFIG.BLOCK_SIZE, BOARD_CONFIG.BLOCK_SIZE);
 
-		this.ctx.strokeStyle = 'rgba(0, 0, 0, 0.3)';
-		this.ctx.lineWidth = 2;
-		this.ctx.strokeRect(pixelX, pixelY, BLOCK_SIZE, BLOCK_SIZE);
+		this.ctx.strokeStyle = RENDERER_CONFIG.BLOCK_STROKE_COLOR;
+		this.ctx.lineWidth = RENDERER_CONFIG.BLOCK_STROKE_WIDTH;
+		this.ctx.strokeRect(pixelX, pixelY, BOARD_CONFIG.BLOCK_SIZE, BOARD_CONFIG.BLOCK_SIZE);
 	}
 
 	private drawGhostPiece(game: Game): void {
@@ -50,27 +82,51 @@ export class Renderer {
 			return;
 		}
 
-		const ghostY = game.board.getHardDropPosition(game.currentPiece);
+		if (game.cachedGhostY === null) {
+			game.cachedGhostY = game.board.getHardDropPosition(game.currentPiece);
+		}
+
+		const ghostY = game.cachedGhostY;
 		const blocks = game.currentPiece.getBlocks();
 
-		this.ctx.fillStyle = 'rgba(255, 255, 255, 0.2)';
-		this.ctx.strokeStyle = 'rgba(255, 255, 255, 0.5)';
-		this.ctx.lineWidth = 2;
+		this.ctx.fillStyle = RENDERER_CONFIG.GHOST_FILL_COLOR;
+		this.ctx.strokeStyle = RENDERER_CONFIG.GHOST_STROKE_COLOR;
+		this.ctx.lineWidth = RENDERER_CONFIG.BLOCK_STROKE_WIDTH;
 
 		for (const block of blocks) {
-			const x = block.x * BLOCK_SIZE;
-			const y = (ghostY + (block.y - game.currentPiece.position.y)) * BLOCK_SIZE;
-			this.ctx.fillRect(x, y, BLOCK_SIZE, BLOCK_SIZE);
-			this.ctx.strokeRect(x, y, BLOCK_SIZE, BLOCK_SIZE);
+			const x = block.x * BOARD_CONFIG.BLOCK_SIZE;
+			const y = (ghostY + (block.y - game.currentPiece.position.y)) * BOARD_CONFIG.BLOCK_SIZE;
+			this.ctx.fillRect(x, y, BOARD_CONFIG.BLOCK_SIZE, BOARD_CONFIG.BLOCK_SIZE);
+			this.ctx.strokeRect(x, y, BOARD_CONFIG.BLOCK_SIZE, BOARD_CONFIG.BLOCK_SIZE);
 		}
 	}
 
-	public render(game: Game): void {
-		this.ctx.fillStyle = '#1a1a2e';
-		this.ctx.fillRect(0, 0, BOARD_WIDTH * BLOCK_SIZE, BOARD_HEIGHT * BLOCK_SIZE);
+	private drawOverlay(text: string, backgroundColor: string): void {
+		const canvasWidth = BOARD_CONFIG.WIDTH * BOARD_CONFIG.BLOCK_SIZE;
+		const canvasHeight = BOARD_CONFIG.HEIGHT * BOARD_CONFIG.BLOCK_SIZE;
 
-		for (let y = 0; y < BOARD_HEIGHT; y++) {
-			for (let x = 0; x < BOARD_WIDTH; x++) {
+		this.ctx.fillStyle = backgroundColor;
+		this.ctx.fillRect(0, 0, canvasWidth, canvasHeight);
+
+		this.ctx.fillStyle = RENDERER_CONFIG.TEXT_COLOR;
+		this.ctx.font = RENDERER_CONFIG.TEXT_FONT;
+		this.ctx.textAlign = 'center';
+		this.ctx.fillText(text, canvasWidth / 2, canvasHeight / 2);
+	}
+
+	/**
+	 * Renders the current game state to the main canvas
+	 * @param game - The game instance to render
+	 */
+	public render(game: Game): void {
+		const canvasWidth = BOARD_CONFIG.WIDTH * BOARD_CONFIG.BLOCK_SIZE;
+		const canvasHeight = BOARD_CONFIG.HEIGHT * BOARD_CONFIG.BLOCK_SIZE;
+
+		this.ctx.fillStyle = RENDERER_CONFIG.BACKGROUND_COLOR;
+		this.ctx.fillRect(0, 0, canvasWidth, canvasHeight);
+
+		for (let y = 0; y < BOARD_CONFIG.HEIGHT; y++) {
+			for (let x = 0; x < BOARD_CONFIG.WIDTH; x++) {
 				const color = game.board.grid[y][x];
 				if (color) {
 					this.drawBlock(x, y, color);
@@ -90,43 +146,26 @@ export class Renderer {
 		}
 
 		if (game.state.isGameOver) {
-			this.ctx.fillStyle = 'rgba(0, 0, 0, 0.7)';
-			this.ctx.fillRect(0, 0, BOARD_WIDTH * BLOCK_SIZE, BOARD_HEIGHT * BLOCK_SIZE);
-
-			this.ctx.fillStyle = '#ffffff';
-			this.ctx.font = 'bold 32px Arial';
-			this.ctx.textAlign = 'center';
-			this.ctx.fillText(
-				'GAME OVER',
-				(BOARD_WIDTH * BLOCK_SIZE) / 2,
-				(BOARD_HEIGHT * BLOCK_SIZE) / 2
-			);
-		}
-
-		if (game.state.isPaused && !game.state.isGameOver) {
-			this.ctx.fillStyle = 'rgba(0, 0, 0, 0.5)';
-			this.ctx.fillRect(0, 0, BOARD_WIDTH * BLOCK_SIZE, BOARD_HEIGHT * BLOCK_SIZE);
-
-			this.ctx.fillStyle = '#ffffff';
-			this.ctx.font = 'bold 32px Arial';
-			this.ctx.textAlign = 'center';
-			this.ctx.fillText(
-				'PAUSED',
-				(BOARD_WIDTH * BLOCK_SIZE) / 2,
-				(BOARD_HEIGHT * BLOCK_SIZE) / 2
-			);
+			this.drawOverlay('GAME OVER', RENDERER_CONFIG.OVERLAY_GAME_OVER);
+		} else if (game.state.isPaused) {
+			this.drawOverlay('PAUSED', RENDERER_CONFIG.OVERLAY_PAUSED);
 		}
 	}
 
+	/**
+	 * Renders the next piece preview to the preview canvas
+	 * @param tetromino - The tetromino to preview
+	 */
 	public renderNextPiece(tetromino: Tetromino): void {
-		const previewSize = 4;
-		const blockSize = 20;
+		const canvasSize = RENDERER_CONFIG.PREVIEW_CANVAS_SIZE;
+		const blockSize = RENDERER_CONFIG.PREVIEW_BLOCK_SIZE;
+		const gridSize = RENDERER_CONFIG.PREVIEW_GRID_SIZE;
 
-		this.previewCtx.fillStyle = '#1a1a2e';
-		this.previewCtx.fillRect(0, 0, previewSize * blockSize, previewSize * blockSize);
+		this.previewCtx.fillStyle = RENDERER_CONFIG.BACKGROUND_COLOR;
+		this.previewCtx.fillRect(0, 0, canvasSize, canvasSize);
 
-		const offsetX = (previewSize - tetromino.shape.length) / 2;
-		const offsetY = (previewSize - tetromino.shape.length) / 2;
+		const offsetX = (gridSize - tetromino.shape.length) / 2;
+		const offsetY = (gridSize - tetromino.shape.length) / 2;
 
 		for (let y = 0; y < tetromino.shape.length; y++) {
 			for (let x = 0; x < tetromino.shape[y].length; x++) {
@@ -134,19 +173,10 @@ export class Renderer {
 					const pixelX = (offsetX + x) * blockSize;
 					const pixelY = (offsetY + y) * blockSize;
 
-					const gradient = this.previewCtx.createLinearGradient(
-						pixelX,
-						pixelY,
-						pixelX + blockSize,
-						pixelY + blockSize
-					);
-					gradient.addColorStop(0, this.lightenColor(tetromino.color, 40));
-					gradient.addColorStop(1, tetromino.color);
-
-					this.previewCtx.fillStyle = gradient;
+					this.previewCtx.fillStyle = this.getPreviewGradient(tetromino.color);
 					this.previewCtx.fillRect(pixelX, pixelY, blockSize, blockSize);
 
-					this.previewCtx.strokeStyle = 'rgba(0, 0, 0, 0.3)';
+					this.previewCtx.strokeStyle = RENDERER_CONFIG.BLOCK_STROKE_COLOR;
 					this.previewCtx.lineWidth = 1;
 					this.previewCtx.strokeRect(pixelX, pixelY, blockSize, blockSize);
 				}

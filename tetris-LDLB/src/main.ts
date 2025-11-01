@@ -1,7 +1,7 @@
 import { Game } from './game.js';
 import { Renderer } from './renderer.js';
 import { InputHandler } from './input.js';
-import { BOARD_WIDTH, BOARD_HEIGHT, BLOCK_SIZE } from './types.js';
+import { BOARD_CONFIG, RENDERER_CONFIG } from './constants.js';
 
 class TetrisGame {
 	private game: Game;
@@ -15,37 +15,56 @@ class TetrisGame {
 	private restartButton: HTMLButtonElement;
 
 	constructor() {
-		const canvas = document.getElementById('game-canvas') as HTMLCanvasElement;
-		const previewCanvas = document.getElementById('preview-canvas') as HTMLCanvasElement;
+		const canvas = this.getRequiredElement<HTMLCanvasElement>('game-canvas');
+		const previewCanvas = this.getRequiredElement<HTMLCanvasElement>('preview-canvas');
 
-		canvas.width = BOARD_WIDTH * BLOCK_SIZE;
-		canvas.height = BOARD_HEIGHT * BLOCK_SIZE;
-		previewCanvas.width = 80;
-		previewCanvas.height = 80;
+		this.validateCanvas(canvas);
+		this.validateCanvas(previewCanvas);
+
+		canvas.width = BOARD_CONFIG.WIDTH * BOARD_CONFIG.BLOCK_SIZE;
+		canvas.height = BOARD_CONFIG.HEIGHT * BOARD_CONFIG.BLOCK_SIZE;
+		previewCanvas.width = RENDERER_CONFIG.PREVIEW_CANVAS_SIZE;
+		previewCanvas.height = RENDERER_CONFIG.PREVIEW_CANVAS_SIZE;
 
 		this.game = new Game();
 		this.renderer = new Renderer(canvas, previewCanvas);
 		this.inputHandler = new InputHandler(this.game);
 		this.animationFrameId = null;
 
-		this.scoreElement = document.getElementById('score')!;
-		this.levelElement = document.getElementById('level')!;
-		this.linesElement = document.getElementById('lines')!;
-		this.pauseButton = document.getElementById('pause-button') as HTMLButtonElement;
-		this.restartButton = document.getElementById('restart-button') as HTMLButtonElement;
+		this.scoreElement = this.getRequiredElement<HTMLElement>('score');
+		this.levelElement = this.getRequiredElement<HTMLElement>('level');
+		this.linesElement = this.getRequiredElement<HTMLElement>('lines');
+		this.pauseButton = this.getRequiredElement<HTMLButtonElement>('pause-button');
+		this.restartButton = this.getRequiredElement<HTMLButtonElement>('restart-button');
 
 		this.setupButtons();
 		this.start();
+	}
+
+	private getRequiredElement<T extends HTMLElement>(id: string): T {
+		const element = document.getElementById(id) as T | null;
+		if (!element) {
+			throw new Error(`Required element with id '${id}' not found in the DOM`);
+		}
+		return element;
+	}
+
+	private validateCanvas(canvas: HTMLCanvasElement): void {
+		if (!canvas.getContext) {
+			throw new Error('Canvas element does not support getContext');
+		}
 	}
 
 	private setupButtons(): void {
 		this.pauseButton.addEventListener('click', () => {
 			this.game.togglePause();
 			this.updatePauseButton();
+			this.pauseButton.blur();
 		});
 
 		this.restartButton.addEventListener('click', () => {
 			this.restart();
+			this.restartButton.blur();
 		});
 	}
 
@@ -86,8 +105,22 @@ class TetrisGame {
 		this.game.reset();
 		this.start();
 	}
+
+	public destroy(): void {
+		if (this.animationFrameId !== null) {
+			cancelAnimationFrame(this.animationFrameId);
+			this.animationFrameId = null;
+		}
+		this.inputHandler.destroy();
+	}
 }
 
+let tetrisGame: TetrisGame | null = null;
+
 document.addEventListener('DOMContentLoaded', () => {
-	new TetrisGame();
+	tetrisGame = new TetrisGame();
+});
+
+window.addEventListener('beforeunload', () => {
+	tetrisGame?.destroy();
 });

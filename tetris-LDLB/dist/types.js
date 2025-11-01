@@ -1,6 +1,18 @@
-export const BOARD_WIDTH = 10;
-export const BOARD_HEIGHT = 20;
-export const BLOCK_SIZE = 30;
+/**
+ * Array of all tetromino types for random selection
+ */
+export const TETROMINO_TYPES = [
+    'I',
+    'O',
+    'T',
+    'S',
+    'Z',
+    'J',
+    'L',
+];
+/**
+ * Shape matrices for each tetromino type (1 = filled, 0 = empty)
+ */
 export const TETROMINO_SHAPES = {
     I: [
         [0, 0, 0, 0],
@@ -38,6 +50,9 @@ export const TETROMINO_SHAPES = {
         [0, 0, 0],
     ],
 };
+/**
+ * Color mapping for each tetromino type
+ */
 export const TETROMINO_COLORS = {
     I: '#00f0f0',
     O: '#f0f000',
@@ -47,7 +62,8 @@ export const TETROMINO_COLORS = {
     J: '#0000f0',
     L: '#f0a000',
 };
+/**
+ * Points awarded for clearing lines (indexed by number of lines cleared)
+ * [0 lines, 1 line, 2 lines, 3 lines, 4 lines]
+ */
 export const LINE_POINTS = [0, 40, 100, 300, 1200];
-export const INITIAL_FALL_SPEED = 1000;
-export const LEVEL_SPEED_DECREASE = 100;
-export const LINES_PER_LEVEL = 10;
