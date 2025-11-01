@@ -1,0 +1,12 @@
+{
+	"name": "tetris-ldlb",
+	"version": "1.0.0",
+	"description": "A simple Tetris game built with TypeScript",
+	"scripts": {
+		"build": "tsc",
+		"watch": "tsc --watch"
+	},
+	"devDependencies": {
+		"typescript": "^5.0.0"
+	}
+}
