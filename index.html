@@ -1,0 +1,70 @@
+<!DOCTYPE html>
+<html lang="en">
+	<head>
+		<meta charset="UTF-8" />
+		<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+		<title>Tetris</title>
+		<link rel="stylesheet" href="styles.css" />
+	</head>
+	<body>
+		<div class="container">
+			<h1>Tetris</h1>
+
+			<div class="game-wrapper">
+				<div class="game-board">
+					<canvas id="game-canvas"></canvas>
+				</div>
+
+				<div class="sidebar">
+					<div class="info-panel">
+						<h2>Next</h2>
+						<canvas id="preview-canvas"></canvas>
+					</div>
+
+					<div class="info-panel">
+						<h2>Statistics</h2>
+						<div class="stat-row">
+							<span class="stat-label">Score:</span>
+							<span class="stat-value" id="score">0</span>
+						</div>
+						<div class="stat-row">
+							<span class="stat-label">Level:</span>
+							<span class="stat-value" id="level">1</span>
+						</div>
+						<div class="stat-row">
+							<span class="stat-label">Lines:</span>
+							<span class="stat-value" id="lines">0</span>
+						</div>
+					</div>
+
+					<div class="info-panel">
+						<h2>Controls</h2>
+						<div class="control-row">
+							<span class="control-key">←/→</span>
+							<span class="control-desc">Move</span>
+						</div>
+						<div class="control-row">
+							<span class="control-key">↑</span>
+							<span class="control-desc">Rotate</span>
+						</div>
+						<div class="control-row">
+							<span class="control-key">Space</span>
+							<span class="control-desc">Hard Drop</span>
+						</div>
+						<div class="control-row">
+							<span class="control-key">P</span>
+							<span class="control-desc">Pause</span>
+						</div>
+					</div>
+
+					<div class="button-group">
+						<button id="pause-button" class="game-button">Pause</button>
+						<button id="restart-button" class="game-button">Restart</button>
+					</div>
+				</div>
+			</div>
+		</div>
+
+		<script type="module" src="dist/main.js"></script>
+	</body>
+</html>
